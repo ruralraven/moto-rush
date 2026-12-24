@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#3f9df0" />
+  <meta name="description" content="Moto Rush — a 2D motorcycle jump game. Jump over rocks, grab coins and hit speed boosts!" />
+  <title>Moto Rush</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%233f9df0'/%3E%3Ccircle cx='16' cy='44' r='10' fill='%23222'/%3E%3Ccircle cx='48' cy='44' r='10' fill='%23222'/%3E%3Cpath d='M14 40 L28 24 L42 24 L50 40' stroke='%23f23b3b' stroke-width='7' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='34' cy='16' r='7' fill='%23ffd23f'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <canvas id="game" aria-label="Moto Rush game"></canvas>
+
+  <!-- HUD -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-left">
+      <div class="pill big"><span class="lbl">DIST</span> <span id="hudDist">0</span><span class="unit">m</span></div>
+      <div class="pill"><span>🪙</span> <span id="hudCoins">0</span></div>
+      <div class="pill hearts" id="hudHearts">❤️❤️❤️</div>
+    </div>
+    <div class="hud-mid">
+      <div class="pill biome" id="hudBiome">Sunny Foothills</div>
+      <div class="pill goal hidden" id="hudGoal">🏁 0 / 800m</div>
+    </div>
+    <div class="hud-right">
+      <div class="pill"><span class="lbl">BEST</span> <span id="hudBest">0</span><span class="unit">m</span></div>
+      <button class="icon-btn" id="btnPause" aria-label="Pause">⏸</button>
+      <button class="icon-btn" id="btnMute" aria-label="Mute sound">🔊</button>
+    </div>
+    <div class="gauges">
+      <div class="gauge"><span class="glabel">SPEED</span><div class="bar"><div class="fill speed" id="speedFill"></div></div><span id="speedVal">0</span></div>
+      <div class="gauge"><span class="glabel">⚡ BOOST</span><div class="bar"><div class="fill boost" id="boostFill"></div></div></div>
+    </div>
+  </div>
+
+  <!-- Touch controls -->
+  <div id="touch" class="touch hidden">
+    <div class="touch-left">
+      <button class="tbtn lean" data-key="left" aria-label="Brake or backflip">◄<small>BRAKE</small></button>
+      <button class="tbtn lean" data-key="right" aria-label="Gas or frontflip">►<small>GAS</small></button>
+    </div>
+    <div class="touch-right">
+      <button class="tbtn boost" data-key="boost" aria-label="Boost">⚡<small>BOOST</small></button>
+      <button class="tbtn jump" data-key="jump" aria-label="Jump">JUMP</button>
+    </div>
+  </div>
+
+  <!-- Start screen -->
+  <div id="menu" class="overlay">
+    <div class="panel title-panel">
+      <h1 class="logo"><span class="l1">MOTO</span> <span class="l2">RUSH</span></h1>
+      <p class="tag">Jump the rocks • Grab the coins • Hit the boosts!</p>
+      <div class="modes">
+        <button class="mode-btn active" data-mode="endless"><span class="mi">♾️</span>ENDLESS RIDE<small>Ride as far as you can!</small></button>
+        <button class="mode-btn" data-mode="checkpoint"><span class="mi">🏁</span>CHECKPOINT RUN<small id="stageLabel">Stage 1 • Reach the finish!</small></button>
+      </div>
+      <div class="menu-row">
+        <button class="big-btn play" id="btnPlay">▶ PLAY</button>
+        <button class="big-btn garage" id="btnGarage">🏍 GARAGE</button>
+      </div>
+      <div class="menu-stats">
+        <span>🪙 <b id="menuCoins">0</b></span>
+        <span>🏆 Best: <b id="menuBest">0</b>m</span>
+        <button class="icon-btn small" id="btnMuteMenu" aria-label="Mute sound">🔊</button>
+      </div>
+      <p class="help"><b>Keyboard:</b> Space / ↑ / W = Jump • ← → or A D = Brake &amp; Gas (flip in air) • Shift / E / B = Boost • P = Pause • M = Mute</p>
+      <p class="help"><b>Touch:</b> ◄ ► to lean, JUMP and ⚡ BOOST. Hold ◄ or ► in the air to do flips!</p>
+    </div>
+  </div>
+
+  <!-- Garage -->
+  <div id="garage" class="overlay hidden">
+    <div class="panel garage-panel">
+      <div class="garage-head">
+        <h2>🏍 BIKE GARAGE</h2>
+        <div class="pill"><span>🪙</span> <b id="garageCoins">0</b></div>
+        <button class="icon-btn" id="btnGarageClose" aria-label="Close garage">✖</button>
+      </div>
+      <div class="garage-grid" id="bikeGrid"></div>
+      <h3>UPGRADES</h3>
+      <div class="upgrade-list" id="upgradeList"></div>
+      <p class="garage-note">Earn coins by riding, grabbing coins and landing flips. Everything is free — no real money!</p>
+    </div>
+  </div>
+
+  <!-- Pause -->
+  <div id="pause" class="overlay hidden">
+    <div class="panel small-panel">
+      <h2>⏸ PAUSED</h2>
+      <button class="big-btn play" id="btnResume">▶ RESUME</button>
+      <button class="big-btn" id="btnPauseMenu">🏠 MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div id="results" class="overlay hidden">
+    <div class="panel small-panel">
+      <h2 id="resultTitle">RUN OVER</h2>
+      <div class="result-grid">
+        <div><span>Distance</span><b id="resDist">0m</b></div>
+        <div><span>Coins</span><b id="resCoins">0</b></div>
+        <div><span>Flips</span><b id="resFlips">0</b></div>
+        <div><span>Rocks Cleared</span><b id="resCleared">0</b></div>
+        <div><span>Best</span><b id="resBest">0m</b></div>
+      </div>
+      <p class="newbest hidden" id="newBest">🎉 NEW BEST! 🎉</p>
+      <div class="menu-row">
+        <button class="big-btn play" id="btnAgain">↻ PLAY AGAIN</button>
+        <button class="big-btn garage" id="btnResGarage">🏍 GARAGE</button>
+      </div>
+      <button class="big-btn" id="btnResMenu">🏠 MAIN MENU</button>
+    </div>
+  </div>
+
+  <div id="rotateHint" class="rotate-hint hidden">📱 Tip: turn your phone sideways for a bigger view!</div>
+
+  <script type="module" src="./src/game.js"></script>
+</body>
+</html>
